@@ -9,7 +9,7 @@ Test environment: Python 3.15.2, matplotlib 3.11.2, command `python src/main.py`
 | J3 (Transfer) | IDSS=8 mA, VP=-4 V, VGS=-2 V | ID = 8*(1-(-2/-4))^2 = 2 mA | ID=2.0000 mA [VALID] | PASS | Manual Shockley substitution |
 | J4 (Self-bias normal) | VDD=15 V, RD=2 kΩ, RS=1 kΩ, IDSS=8 mA, VP=-4 V | Physical root in VP<=VGS<=0; saturation satisfied | IDQ=2.0000 mA, VGSQ=-2.0000 V, VS=2.0000 V, VD=11.0000 V, VDS=9.0000 V, Status=VALID_SATURATION | PASS | Matches quadratic physical root; VDS >= VGS-VP |
 | J5 (Low VDD warning) | VDD=6 V, RD=2 kΩ, RS=1 kΩ, IDSS=8 mA, VP=-4 V | Model/saturation must be checked; should warn if not satisfied | IDQ=2.0000 mA, VGSQ=-2.0000 V, VDS=0.0000 V, Status=MODEL_NOT_APPLICABLE, Warning shown | PASS | Correctly warns (VDS 0 < limit 2 V), not reported as trusted Q-point |
-| J6 (Invalid input) | VP=+4 V (invalid for N-channel) or VGS>0 | Reject invalid/model-limit input with clear error | ValueError: "VP must be < 0 V..." / "VGS must be <= 0 V..." (by code path) | PASS (by design) | Input validation guards non-physical/model-out-of-scope values |
+| J6 (Invalid input) | VP=+4 V (invalid for N-channel) or VGS>0 | Reject invalid/model-limit input with clear error | CLI & tests raise ValueError: `VP must be < 0 V...` / `VGS max must be <= 0 V...` | PASS | Verified via CLI (`--vp 4`, `--vgs-max 1`) and `tests/test_jfet_model.py` |
 
 ## Manual calculations
 
@@ -46,8 +46,8 @@ J5 ($V_{DD}=6$ V, same bias/root): $I_{DQ}=2$ mA, $V_{GSQ}=-2$ V still from same
 $V_S=2$ V, $V_D=6-2*2=2$ V, $V_{DS}=2-2=0$ V.
 Saturation check: $0 >= 2$ ❌ not satisfied => MODEL_NOT_APPLICABLE warning (correct).
 
-## Web app verification (Flask test client)
-Command: `python -m unittest discover -s tests -v` → 8 tests, all PASS.
+## Automated test verification (Transfer + Self-Bias + Flask)
+Command: `python -m unittest discover -s tests -v` → 14 tests, all PASS.
 
 | Case | Check | Expected | Observed | PASS/FAIL |
 |---|---|---|---|---|
@@ -58,5 +58,8 @@ Command: `python -m unittest discover -s tests -v` → 8 tests, all PASS.
 | W5 | `GET /plot?idss=8&vp=-4&rs=1&vgsq=-2&idq=2` | PNG with Shockley + self-bias line + Q-point | `200`, `image/png`, PNG signature | PASS |
 | W6 | `GET /plot?...&rs=0` | reject invalid RS | `400`, message contains `RS` | PASS |
 | W7 | `self_bias_id(-2, 1)` | self-bias line passes through J4 Q-point | `2.0 mA` | PASS |
+| W8 | `POST /` & `GET /plot` with `vgs_min=-6, vgs_max=-1` | Transfer Curve sample table + PNG over custom VGS range | `Transfer Curve Samples (-6.00 V to -1.00 V)` and `200 image/png` | PASS |
+| W9 | `POST /` with `vgs_max=0.5` | reject `VGS max > 0` without false success | error naming `VGS max`, no `VALID_SATURATION` | PASS |
+| T1 | `test_jfet_model.py` (`transfer_curve` + `shockley_id`) | key points, custom VGS range with cutoff, invalid range/params rejected | 4/4 tests PASS | PASS |
 
 Visual check in browser: the dashed self-bias line `ID = -VGS/RS` crosses the solid Shockley curve exactly at the orange Q-point marker for J4.
