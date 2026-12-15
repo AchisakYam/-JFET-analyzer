@@ -19,7 +19,7 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from jfet_model import transfer_curve, validate_jfet_params  # noqa: E402
-from self_bias import solve_self_bias  # noqa: E402
+from self_bias import self_bias_id, solve_self_bias  # noqa: E402
 
 FIELDS = (
     ("idss", "IDSS", "mA"),
@@ -78,13 +78,15 @@ def create_app() -> Flask:
 
     @app.route("/plot")
     def plot():
-        """Render the transfer curve for the submitted IDSS/VP and mark the Q-point."""
+        """Render Shockley curve + self-bias line and mark their intersection."""
         try:
             idss_ma = float(request.args.get("idss", "8"))
             vp_v = float(request.args.get("vp", "-4"))
+            rs_kohm = float(request.args.get("rs", "1"))
             vgsq_v = float(request.args.get("vgsq", "0"))
             idq_ma = float(request.args.get("idq", "0"))
             validate_jfet_params(idss_ma, vp_v)
+            self_bias_id(0.0, rs_kohm)  # validate RS with the engineering rule
         except ValueError as exc:
             return Response(str(exc), status=400, mimetype="text/plain")
 
@@ -94,6 +96,9 @@ def create_app() -> Flask:
         import matplotlib.pyplot as plt
 
         points = transfer_curve(idss_ma, vp_v)
+        line_vgs = [vp_v + (0.0 - vp_v) * i / 80 for i in range(81)]
+        line_id = [self_bias_id(vgs, rs_kohm) for vgs in line_vgs]
+
         fig, ax = plt.subplots(figsize=(6.4, 4.2))
         ax.plot(
             [point.vgs_v for point in points],
@@ -101,6 +106,14 @@ def create_app() -> Flask:
             color="#07766e",
             linewidth=2,
             label=r"Shockley: $I_D=I_{DSS}(1-V_{GS}/V_P)^2$",
+        )
+        ax.plot(
+            line_vgs,
+            line_id,
+            color="#6a4c93",
+            linestyle="--",
+            linewidth=2,
+            label=r"Self-bias: $I_D=-V_{{GS}}/R_S$ ($R_S={:.2f}$ kΩ)".format(rs_kohm),
         )
         if math.isfinite(vgsq_v) and math.isfinite(idq_ma):
             ax.scatter(
@@ -112,7 +125,11 @@ def create_app() -> Flask:
             )
         ax.set_xlabel(r"$V_{GS}$ (V)")
         ax.set_ylabel(r"$I_D$ (mA)")
-        ax.set_title(r"N-channel JFET transfer characteristic ($V_P={:.2f}$ V)".format(vp_v))
+        ax.set_title(
+            r"N-channel JFET: $V_P={:.2f}$ V, $R_S={:.2f}$ kΩ".format(vp_v, rs_kohm)
+        )
+        y_top = max(idss_ma, max(line_id), idq_ma if math.isfinite(idq_ma) else 0.0)
+        ax.set_ylim(bottom=0, top=y_top * 1.05)
         ax.grid(True, alpha=0.3)
         ax.legend(loc="best")
         fig.tight_layout()

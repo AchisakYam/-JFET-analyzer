@@ -44,6 +44,7 @@ class WebAppTests(unittest.TestCase):
         self.assertIn("9.0000 V", html)
         self.assertIn("VALID_SATURATION", html)
         self.assertIn("/plot?", html)
+        self.assertIn("rs=1", html)
         self.assertIn("transfer", html.lower())
 
     def test_invalid_vp_names_field_and_does_not_report_success(self):
@@ -68,12 +69,20 @@ class WebAppTests(unittest.TestCase):
 
     def test_plot_endpoint_returns_png(self):
         response = self.client.get(
-            "/plot?idss=8&vp=-4&vgsq=-2&idq=2"
+            "/plot?idss=8&vp=-4&rs=1&vgsq=-2&idq=2"
         )
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.content_type, "image/png")
         self.assertEqual(response.data[:8], b"\x89PNG\r\n\x1a\n")
+
+    def test_plot_endpoint_rejects_nonpositive_rs(self):
+        response = self.client.get(
+            "/plot?idss=8&vp=-4&rs=0&vgsq=-2&idq=2"
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("RS", response.get_data(as_text=True))
 
 
 if __name__ == "__main__":

@@ -45,3 +45,18 @@ Saturation check: $V_{DS} >= V_{GS}-V_P ? 9 >= (-2 - (-4)) => 9 >= 2$ ✔ VALID_
 J5 ($V_{DD}=6$ V, same bias/root): $I_{DQ}=2$ mA, $V_{GSQ}=-2$ V still from same equation.
 $V_S=2$ V, $V_D=6-2*2=2$ V, $V_{DS}=2-2=0$ V.
 Saturation check: $0 >= 2$ ❌ not satisfied => MODEL_NOT_APPLICABLE warning (correct).
+
+## Web app verification (Flask test client)
+Command: `python -m unittest discover -s tests -v` → 8 tests, all PASS.
+
+| Case | Check | Expected | Observed | PASS/FAIL |
+|---|---|---|---|---|
+| W1 | `GET /` | form fields with mA / kΩ / V units | all five fields present with units | PASS |
+| W2 | `POST /` with J4 values | Q-point + units + `VALID_SATURATION` + plot URL containing `rs=1` | `2.0000 mA`, `-2.0000 V`, `9.0000 V`, `VALID_SATURATION`, `/plot?...&rs=1` | PASS |
+| W3 | `POST /` with `VP=4` | field-named error, no false success | `VP` + `N-channel`, no `VALID_SATURATION` | PASS |
+| W4 | `POST /` with `VDD=6` | warning instead of success | `MODEL_NOT_APPLICABLE` + `Warning` | PASS |
+| W5 | `GET /plot?idss=8&vp=-4&rs=1&vgsq=-2&idq=2` | PNG with Shockley + self-bias line + Q-point | `200`, `image/png`, PNG signature | PASS |
+| W6 | `GET /plot?...&rs=0` | reject invalid RS | `400`, message contains `RS` | PASS |
+| W7 | `self_bias_id(-2, 1)` | self-bias line passes through J4 Q-point | `2.0 mA` | PASS |
+
+Visual check in browser: the dashed self-bias line `ID = -VGS/RS` crosses the solid Shockley curve exactly at the orange Q-point marker for J4.

@@ -77,8 +77,9 @@ Achisak ขอเพิ่ม “เว็บแอปจริง ๆ” แบ
 - NFR-03 (HTTP behaviour): ข้อมูลผิดพลาดต้องตอบ HTTP 200 พร้อมข้อความที่ระบุชื่อ field (เช่น `VP`) และต้องไม่แสดงผลสำเร็จปลอม
 - AC-05: `POST /` ด้วยค่าอ้างอิง J4 ต้องแสดง `2.0000 mA`, `-2.0000 V`, `9.0000 V`, `VALID_SATURATION`
 - AC-06: `POST /` ด้วย `VP=4` หรือ `VDD=6` ต้องแสดง error/warning ที่ชื่อ field/status โดยไม่รายงาน `VALID_SATURATION`
-- FR-05 (Web plot): `GET /plot?idss=...&vp=...&vgsq=...&idq=...` ต้องคืน PNG ของกราฟ Transfer ที่มี label แกน (`VGS (V)`, `ID (mA)`) และเครื่องหมาย Q-point เมื่อค่าอยู่ในช่วงที่คำนวณได้
-- AC-07: ผลลัพธ์จาก `POST /` ต้องแสดง `<img src="/plot?...">` และ `GET /plot` ต้องคืน `image/png` (ตรวจด้วย Flask test client)
+- FR-05 (Web plot): `GET /plot?idss=...&vp=...&rs=...&vgsq=...&idq=...` ต้องคืน PNG ของกราฟ Transfer ที่มี label แกน (`VGS (V)`, `ID (mA)`), เส้น self-bias `ID=-VGS/RS` (เส้นประ) และเครื่องหมาย Q-point ที่จุดตัดของสองเส้น
+- AC-07: ผลลัพธ์จาก `POST /` ต้องแสดง `<img src="/plot?...&rs=...">` และ `GET /plot` ต้องคืน `image/png` (ตรวจด้วย Flask test client)
+- AC-08: เส้น self-bias ต้องผ่าน `(VGS=-2 V, ID=2 mA)` เมื่อ `RS=1 kΩ` (ตรวจ `self_bias.self_bias_id`) และ `/plot?rs=0` ต้องตอบ 400 พร้อมข้อความ `RS`
 - Architecture เพิ่มเติม: Browser → `webapp.py` (HTTP/parse) → `src/self_bias.py` → `templates/index.html` → `src/jfet_model.py`/matplotlib (plot route)
 - ยังคงใช้ `src/jfet_model.py` และ `src/main.py` สำหรับ Transfer/validation เดิมตาม Lab 5
 - Design reviewed and approved by me (addendum): Achisak — ต้องการฟอร์มกรอกค่าใช้งานจริงบน browser

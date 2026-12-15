@@ -34,6 +34,17 @@ def _shockley_id_raw(idss_ma: float, vp_v: float, vgs_v: float) -> float:
     return idss_ma * (1.0 - (vgs_v / vp_v)) ** 2
 
 
+def self_bias_id(vgs_v: float, rs_kohm: float) -> float:
+    """Return ID (mA) on the self-bias line ID = -VGS / RS.
+
+    This is the straight line whose intersection with the Shockley transfer
+    curve gives the DC operating point. Units: V / kOhm = mA.
+    """
+    if rs_kohm <= 0:
+        raise ValueError("RS must be > 0 kOhm")
+    return -vgs_v / rs_kohm
+
+
 def solve_self_bias(
     vdd_v: float,
     rd_kohm: float,
