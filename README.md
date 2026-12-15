@@ -29,6 +29,8 @@ jfet-analyzer/
 │   ├── self_bias.py       # self-bias solver + physical root + region check
 │   └── main.py            # CLI demo runner (prints results + saves plot)
 ├── tests/
+│   ├── test_jfet_model.py # transfer curve + VGS range checks
+│   ├── test_self_bias.py  # self-bias line checks
 │   └── test_web.py        # Flask test-client checks
 ├── docs/
 │   ├── ideas.md
@@ -47,6 +49,7 @@ python webapp.py
 กรอกค่าตามหน่วยที่แสดงในฟอร์ม:
 - `IDSS` (mA), `VP` (V)
 - `VDD` (V), `RD` (kΩ), `RS` (kΩ)
+- `VGS min` (V, optional — default `VP`), `VGS max` (V, optional — default `0`)
 
 ตัวอย่างค่าที่ใช้งานได้ (J4):
 - `IDSS=8`, `VP=-4`, `VDD=15`, `RD=2`, `RS=1`
@@ -67,6 +70,11 @@ python src/main.py
 Interactive mode (กรอกค่าทีละช่องใน terminal):
 ```bash
 python src/main.py --interactive
+```
+
+Transfer Curve อย่างเดียวพร้อมกำหนดช่วง `VGS` เอง:
+```bash
+python src/main.py --transfer-only --idss 8 --vp -4 --vgs-min -5 --vgs-max 0
 ```
 
 ## Run tests

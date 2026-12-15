@@ -84,6 +84,35 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("RS", response.get_data(as_text=True))
 
+    def test_custom_vgs_range_renders_samples_and_rejects_positive_vgs_max(self):
+        ok_resp = self.client.post(
+            "/",
+            data=dict(VALID_DATA, vgs_min="-6", vgs_max="-1"),
+        )
+        ok_html = ok_resp.get_data(as_text=True)
+        self.assertEqual(ok_resp.status_code, 200)
+        self.assertIn("Transfer Curve Samples (-6.00 V to -1.00 V)", ok_html)
+        self.assertIn("vgs_min=-6.0", ok_html)
+        self.assertIn("vgs_max=-1.0", ok_html)
+
+        bad_resp = self.client.post(
+            "/",
+            data=dict(VALID_DATA, vgs_min="-4", vgs_max="0.5"),
+        )
+        bad_html = bad_resp.get_data(as_text=True)
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertIn("VGS max", bad_html)
+        self.assertNotIn("VALID_SATURATION", bad_html)
+
+    def test_plot_endpoint_accepts_custom_vgs_range(self):
+        response = self.client.get(
+            "/plot?idss=8&vp=-4&rs=1&vgsq=-2&idq=2&vgs_min=-6&vgs_max=-1"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content_type, "image/png")
+        self.assertEqual(response.data[:8], b"\x89PNG\r\n\x1a\n")
+
 
 if __name__ == "__main__":
     unittest.main()

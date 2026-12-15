@@ -46,14 +46,27 @@ def shockley_id(idss_ma: float, vp_v: float, vgs_v: float) -> TransferPoint:
     return TransferPoint(vgs_v=vgs_v, id_ma=id_ma, status="VALID")
 
 
-def transfer_curve(idss_ma: float, vp_v: float, steps: int = 200) -> list[TransferPoint]:
-    """Generate transfer-curve samples from VP to 0 V (inclusive)."""
+def transfer_curve(
+    idss_ma: float,
+    vp_v: float,
+    vgs_min_v: float | None = None,
+    vgs_max_v: float = 0.0,
+    steps: int = 200,
+) -> list[TransferPoint]:
+    """Generate transfer-curve samples across a VGS range (default: VP to 0 V)."""
     validate_jfet_params(idss_ma, vp_v)
+    start_v = vp_v if vgs_min_v is None else float(vgs_min_v)
+    end_v = float(vgs_max_v)
+
+    if end_v > 0:
+        raise ValueError("VGS max must be <= 0 V for this N-channel JFET lab model")
+    if start_v >= end_v:
+        raise ValueError("VGS min must be < VGS max")
     if steps < 2:
         raise ValueError("steps must be >= 2")
 
     points: list[TransferPoint] = []
     for i in range(steps + 1):
-        vgs_v = vp_v + (0.0 - vp_v) * (i / steps)  # VP -> 0
+        vgs_v = start_v + (end_v - start_v) * (i / steps)
         points.append(shockley_id(idss_ma, vp_v, vgs_v))
     return points

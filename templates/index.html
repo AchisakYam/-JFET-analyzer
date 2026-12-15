@@ -29,6 +29,10 @@ code{background:#eaf0f5;padding:2px 4px;border-radius:3px}
   <label for="{{ key }}">{{ label }} ({{ unit }})</label>
   <input id="{{ key }}" name="{{ key }}" value="{{ values[key] }}" step="any" required>
   {% endfor %}
+  <label for="vgs_min">VGS min (V) <small>(optional, default = VP)</small></label>
+  <input id="vgs_min" name="vgs_min" value="{{ values['vgs_min'] }}" step="any" placeholder="default = VP">
+  <label for="vgs_max">VGS max (V) <small>(optional, default = 0)</small></label>
+  <input id="vgs_max" name="vgs_max" value="{{ values['vgs_max'] }}" step="any" placeholder="default = 0">
   <button type="submit">Calculate</button>
 </form>
 
@@ -48,9 +52,22 @@ code{background:#eaf0f5;padding:2px 4px;border-radius:3px}
   <tr><td>VD</td><td>{{ "%.4f"|format(result.vd_v) }} V</td></tr>
   <tr><td>VDS</td><td>{{ "%.4f"|format(result.vds_v) }} V</td></tr>
 </table>
+{% if transfer_samples %}
+<h2>Transfer Curve Samples ({{ "%.2f"|format(plot_vgs_min) }} V to {{ "%.2f"|format(plot_vgs_max) }} V)</h2>
+<table>
+  <tr><th>VGS (V)</th><th>ID (mA)</th><th>Region</th></tr>
+  {% for p in transfer_samples %}
+  <tr>
+    <td>{{ "%.4f"|format(p.vgs_v) }} V</td>
+    <td>{{ "%.4f"|format(p.id_ma) }} mA</td>
+    <td><code>{{ p.status }}</code></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
 <figure>
   <img
-    src="/plot?idss={{ values['idss']|urlencode }}&amp;vp={{ values['vp']|urlencode }}&amp;rs={{ values['rs']|urlencode }}&amp;vgsq={{ '%.4f'|format(result.vgsq_v)|urlencode }}&amp;idq={{ '%.4f'|format(result.idq_ma)|urlencode }}"
+    src="/plot?idss={{ values['idss']|urlencode }}&amp;vp={{ values['vp']|urlencode }}&amp;rs={{ values['rs']|urlencode }}&amp;vgsq={{ '%.4f'|format(result.vgsq_v)|urlencode }}&amp;idq={{ '%.4f'|format(result.idq_ma)|urlencode }}&amp;vgs_min={{ plot_vgs_min|urlencode }}&amp;vgs_max={{ plot_vgs_max|urlencode }}"
     alt="Shockley transfer curve and self-bias line intersecting at the Q-point"
     width="640"
   >
