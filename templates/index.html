@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JFET Self-Bias DC Lab</title>
+<style>
+body{font-family:system-ui,Tahoma,Arial,sans-serif;max-width:760px;margin:32px auto;padding:0 18px;color:#17344b;background:#f3f7fa}
+main{background:#fff;border:1px solid #cedde7;border-radius:12px;padding:24px}
+h1{color:#103658;margin-top:0}
+label{display:block;margin:12px 0 4px;font-weight:600}
+input{padding:7px 9px;width:180px;border:1px solid #9ab6c5;border-radius:6px}
+button{margin-top:18px;padding:9px 18px;background:#07766e;color:#fff;border:0;border-radius:6px;cursor:pointer}
+.error{background:#fff4ea;border-left:4px solid #a65a2c;padding:12px;margin:18px 0}
+.ok{background:#eaf6f2;border-left:4px solid #07766e;padding:12px;margin:18px 0}
+table{border-collapse:collapse;margin-top:12px;width:100%}
+th,td{text-align:left;padding:8px;border-bottom:1px solid #cedde7}
+th{background:#eaf2f8}
+code{background:#eaf0f5;padding:2px 4px;border-radius:3px}
+</style>
+</head>
+<body>
+<main>
+<h1>JFET Self-Bias DC Lab</h1>
+<p>คำนวณ Q-point ของ N-channel JFET Self-Bias ด้วยโมเดล Shockley (DC) โดยแสดงหน่วยและข้อจำกัดของโมเดล</p>
+
+<form method="post">
+  {% for key, label, unit in fields %}
+  <label for="{{ key }}">{{ label }} ({{ unit }})</label>
+  <input id="{{ key }}" name="{{ key }}" value="{{ values[key] }}" step="any" required>
+  {% endfor %}
+  <button type="submit">Calculate</button>
+</form>
+
+{% if error %}
+<div class="error"><strong>Input error:</strong> {{ error }}</div>
+{% endif %}
+
+{% if result %}
+<div class="ok">
+  <strong>Status:</strong> <code>{{ result.status }}</code>
+</div>
+<table>
+  <tr><th>Quantity</th><th>Value</th></tr>
+  <tr><td>IDQ</td><td>{{ "%.4f"|format(result.idq_ma) }} mA</td></tr>
+  <tr><td>VGSQ</td><td>{{ "%.4f"|format(result.vgsq_v) }} V</td></tr>
+  <tr><td>VS</td><td>{{ "%.4f"|format(result.vs_v) }} V</td></tr>
+  <tr><td>VD</td><td>{{ "%.4f"|format(result.vd_v) }} V</td></tr>
+  <tr><td>VDS</td><td>{{ "%.4f"|format(result.vds_v) }} V</td></tr>
+</table>
+<figure>
+  <img
+    src="/plot?idss={{ values['idss']|urlencode }}&amp;vp={{ values['vp']|urlencode }}&amp;vgsq={{ '%.4f'|format(result.vgsq_v)|urlencode }}&amp;idq={{ '%.4f'|format(result.idq_ma)|urlencode }}"
+    alt="JFET transfer characteristic with calculated Q-point"
+    width="640"
+  >
+  <figcaption>Transfer characteristic (Shockley) and Q-point for the submitted values.</figcaption>
+</figure>
+<p class="{{ 'error' if result.status != 'VALID_SATURATION' else '' }}">{{ result.message }}</p>
+{% endif %}
+</main>
+</body>
+</html>

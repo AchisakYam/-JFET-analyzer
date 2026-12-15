@@ -40,10 +40,10 @@
 - AC-04 (J5): เปลี่ยนจาก J4 เป็น `VDD=6 V` (ค่าอื่นเท่าเดิม) -> โปรแกรมต้องตรวจเงื่อนไขโมเดลและแสดง Warning/Model not applicable เมื่อไม่อยู่ใน saturation ที่เชื่อถือได้ (ไม่แสดงเป็นผลสำเร็จปกติ)
 
 ## Out-of-Scope
-- Flask web app / GUI / live knobs
+- ~~Flask web app / GUI / live knobs~~ (superseded — see Addendum below; Flask form was later approved by Achisak)
 - Bias แบบอื่น (voltage divider, fixed bias ฯลฯ), MOSFET, AC small-signal
 - SPICE/ngspice integration
-- Automated unit test framework (จะใช้ validation cases แบบ manual+program output)
+- ~~Automated unit test framework (จะใช้ validation cases แบบ manual+program output)~~ (superseded — see Addendum; `tests/test_web.py` ถูกเพิ่มภายหลัง)
 
 ## Architecture / Data Flow
 
@@ -69,3 +69,16 @@ flowchart LR
 ## Design Decision
 - Design reviewed and approved by me: Achisak (อนุมัติแบบออกแบบก่อนเขียนโค้ด)
 - Reason: เลือก CLI/script + matplotlib เพราะตรงข้อกำหนด Lab 5 (Transfer + Self-bias + กราฟ + รันจริง) และทำเสร็จใน 3 ชม. ได้ โดยยังคงตรวจหน่วย/ช่วงโมเดล/physical root ตามหลักวิศวกรรม และหลีกเลี่ยง Flask ที่เกิน scope
+
+## Addendum — Flask Web Form (approved later by Achisak)
+Achisak ขอเพิ่ม “เว็บแอปจริง ๆ” แบบฟอร์มกรอกค่า หลังจากเห็นผล CLI แล้ว (ยืนยันเมื่อ 2026-12-15) จึงปรับขอบเขตโดยยังใช้โมดูลวิศวกรรมเดิมไม่ซ้ำโค้ด
+
+- FR-04 (Web form): `webapp.py` ให้บริการ `GET /` แสดงฟอร์มรับ `IDSS, VP, VDD, RD, RS` พร้อมหน่วย และ `POST /` ส่งค่าไป `self_bias.solve_self_bias` แล้ว render ผลเป็นตาราง
+- NFR-03 (HTTP behaviour): ข้อมูลผิดพลาดต้องตอบ HTTP 200 พร้อมข้อความที่ระบุชื่อ field (เช่น `VP`) และต้องไม่แสดงผลสำเร็จปลอม
+- AC-05: `POST /` ด้วยค่าอ้างอิง J4 ต้องแสดง `2.0000 mA`, `-2.0000 V`, `9.0000 V`, `VALID_SATURATION`
+- AC-06: `POST /` ด้วย `VP=4` หรือ `VDD=6` ต้องแสดง error/warning ที่ชื่อ field/status โดยไม่รายงาน `VALID_SATURATION`
+- FR-05 (Web plot): `GET /plot?idss=...&vp=...&vgsq=...&idq=...` ต้องคืน PNG ของกราฟ Transfer ที่มี label แกน (`VGS (V)`, `ID (mA)`) และเครื่องหมาย Q-point เมื่อค่าอยู่ในช่วงที่คำนวณได้
+- AC-07: ผลลัพธ์จาก `POST /` ต้องแสดง `<img src="/plot?...">` และ `GET /plot` ต้องคืน `image/png` (ตรวจด้วย Flask test client)
+- Architecture เพิ่มเติม: Browser → `webapp.py` (HTTP/parse) → `src/self_bias.py` → `templates/index.html` → `src/jfet_model.py`/matplotlib (plot route)
+- ยังคงใช้ `src/jfet_model.py` และ `src/main.py` สำหรับ Transfer/validation เดิมตาม Lab 5
+- Design reviewed and approved by me (addendum): Achisak — ต้องการฟอร์มกรอกค่าใช้งานจริงบน browser
